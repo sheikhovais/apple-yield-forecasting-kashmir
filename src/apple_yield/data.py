@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 FEATURE_COLUMNS = [
@@ -13,7 +14,6 @@ FEATURE_COLUMNS = [
     "fruit_set_rate_pct",
 ]
 TARGET_COLUMN = "harvest_yield_kg"
-REQUIRED_COLUMNS = FEATURE_COLUMNS + [TARGET_COLUMN]
 
 
 def load_orchard_data(path: str | Path, target: str = TARGET_COLUMN) -> tuple[pd.DataFrame, pd.Series]:
@@ -27,10 +27,9 @@ def load_orchard_data(path: str | Path, target: str = TARGET_COLUMN) -> tuple[pd
     if selected.empty:
         raise ValueError("Dataset must contain at least one orchard-season row")
     selected = selected.apply(pd.to_numeric, errors="raise")
-    if selected.isna().any().any():
-        raise ValueError("Features and target must not contain missing values")
-    if not selected.map(lambda value: pd.notna(value) and abs(value) != float("inf")).all().all():
-        raise ValueError("Features and target must contain only finite values")
+    values = selected.to_numpy(dtype=float)
+    if not np.isfinite(values).all():
+        raise ValueError("Features and target must contain only finite, non-missing values")
     if (selected[FEATURE_COLUMNS] < 0).any().any():
         raise ValueError("Feature values must be non-negative")
     if (selected[target] < 0).any():
